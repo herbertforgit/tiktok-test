@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>井字遊戲</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .container {
+            text-align: center;
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 2.5em;
+        }
+
+        .game-info {
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            color: #555;
+            min-height: 40px;
+        }
+
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(3, 120px);
+            grid-template-rows: repeat(3, 120px);
+            gap: 10px;
+            margin: 0 auto 30px;
+            justify-content: center;
+        }
+
+        .cell {
+            background: #f0f0f0;
+            border: none;
+            border-radius: 10px;
+            font-size: 3em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: #333;
+        }
+
+        .cell:hover:not(:disabled) {
+            background: #e0e0e0;
+            transform: scale(1.05);
+        }
+
+        .cell:disabled {
+            cursor: not-allowed;
+        }
+
+        .cell.x {
+            color: #667eea;
+        }
+
+        .cell.o {
+            color: #764ba2;
+        }
+
+        .cell.winner {
+            background: #ffd700;
+            animation: pulse 0.5s ease-in-out;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        button.restart-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.2em;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        button.restart-btn:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .score-board {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .score {
+            text-align: center;
+        }
+
+        .score-label {
+            font-size: 1em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .score-value {
+            font-size: 2em;
+            font-weight: bold;
+        }
+
+        .score.x .score-value {
+            color: #667eea;
+        }
+
+        .score.o .score-value {
+            color: #764ba2;
+        }
+
+        .score.draw .score-value {
+            color: #888;
+        }
+
+        .setup-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .setup-modal.hidden {
+            display: none;
+        }
+
+        .setup-content {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            max-width: 500px;
+            width: 90%;
+        }
+
+        .setup-content h2 {
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2em;
+        }
+
+        .player-input {
+            margin-bottom: 25px;
+        }
+
+        .player-input label {
+            display: block;
+            margin-bottom: 10px;
+            font-size: 1.2em;
+            color: #555;
+            font-weight: bold;
+        }
+
+        .player-input input {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.1em;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            transition: border-color 0.3s ease;
+        }
+
+        .player-input input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .player-input.player-x input:focus {
+            border-color: #667eea;
+        }
+
+        .player-input.player-o input:focus {
+            border-color: #764ba2;
+        }
+
+        .start-game-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 18px;
+            font-size: 1.3em;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+
+        .start-game-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.5);
+        }
+
+        .start-game-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .change-names-btn {
+            background: #888;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.2em;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .change-names-btn:hover {
+            background: #777;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .victory-message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            background: linear-gradient(135deg, #ffd700 0%, #ffed4e 100%);
+            padding: 50px 80px;
+            border-radius: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            z-index: 2000;
+            text-align: center;
+            border: 5px solid #fff;
+            animation: victoryPop 0.6s ease-out forwards;
+        }
+
+        @keyframes victoryPop {
+            0% {
+                transform: translate(-50%, -50%) scale(0) rotate(-180deg);
+                opacity: 0;
+            }
+            70% {
+                transform: translate(-50%, -50%) scale(1.1) rotate(10deg);
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(1) rotate(0deg);
+                opacity: 1;
+            }
+        }
+
+        .victory-message h2 {
+            font-size: 3.5em;
+            color: #333;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+            animation: bounce 0.8s ease-in-out infinite alternate;
+        }
+
+        @keyframes bounce {
+            from {
+                transform: translateY(0);
+            }
+            to {
+                transform: translateY(-10px);
+            }
+        }
+
+        .victory-message p {
+            font-size: 1.8em;
+            color: #555;
+            margin-bottom: 30px;
+        }
+
+        .victory-message button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 18px 40px;
+            font-size: 1.3em;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+
+        .victory-message button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.5);
+        }
+
+        .victory-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1999;
+            display: none;
+        }
+
+        .victory-overlay.show {
+            display: block;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 獲勝特效覆蓋層 -->
+    <div class="victory-overlay" id="victoryOverlay"></div>
+
+    <!-- 獲勝訊息 -->
+    <div class="victory-message" id="victoryMessage" style="display: none;">
+        <h2 id="victoryTitle">🎉 恭喜獲勝！🎉</h2>
+        <p id="victoryText"></p>
+        <button onclick="closeVictoryMessage()">繼續遊戲</button>
+    </div>
+
+    <!-- 玩家設定介面 -->
+    <div class="setup-modal" id="setupModal">
+        <div class="setup-content">
+            <h2>設定玩家稱號</h2>
+            <div class="player-input player-x">
+                <label for="playerXName">玩家 X 的稱號：</label>
+                <input type="text" id="playerXName" placeholder="請輸入玩家 X 的稱號" maxlength="20">
+            </div>
+            <div class="player-input player-o">
+                <label for="playerOName">玩家 O 的稱號：</label>
+                <input type="text" id="playerOName" placeholder="請輸入玩家 O 的稱號" maxlength="20">
+            </div>
+            <button class="start-game-btn" onclick="startGame()">開始遊戲</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <h1>井字遊戲</h1>
+
+        <div class="score-board">
+            <div class="score x">
+                <div class="score-label" id="labelX">玩家 X</div>
+                <div class="score-value" id="scoreX">0</div>
+            </div>
+            <div class="score draw">
+                <div class="score-label">平局</div>
+                <div class="score-value" id="scoreDraw">0</div>
+            </div>
+            <div class="score o">
+                <div class="score-label" id="labelO">玩家 O</div>
+                <div class="score-value" id="scoreO">0</div>
+            </div>
+        </div>
+
+        <div class="game-info" id="gameInfo">請先設定玩家稱號</div>
+
+        <div class="game-board" id="gameBoard">
+            <button class="cell" data-index="0"></button>
+            <button class="cell" data-index="1"></button>
+            <button class="cell" data-index="2"></button>
+            <button class="cell" data-index="3"></button>
+            <button class="cell" data-index="4"></button>
+            <button class="cell" data-index="5"></button>
+            <button class="cell" data-index="6"></button>
+            <button class="cell" data-index="7"></button>
+            <button class="cell" data-index="8"></button>
+        </div>
+
+        <div class="controls">
+            <button class="restart-btn" onclick="restartGame()">重新開始</button>
+            <button class="change-names-btn" onclick="changePlayerNames()">更改稱號</button>
+        </div>
+    </div>
+
+    <script>
+        let currentPlayer = 'X';
+        let gameBoard = ['', '', '', '', '', '', '', '', ''];
+        let gameActive = false;
+        let playerNames = {
+            X: '玩家 X',
+            O: '玩家 O'
+        };
+        let scores = {
+            X: 0,
+            O: 0,
+            draw: 0
+        };
+
+        const winningConditions = [
+            [0, 1, 2],
+            [3, 4, 5],
+            [6, 7, 8],
+            [0, 3, 6],
+            [1, 4, 7],
+            [2, 5, 8],
+            [0, 4, 8],
+            [2, 4, 6]
+        ];
+
+        const cells = document.querySelectorAll('.cell');
+        const gameInfo = document.getElementById('gameInfo');
+
+        // 初始化遊戲
+        cells.forEach(cell => {
+            cell.addEventListener('click', handleCellClick);
+        });
+
+        // 開始遊戲
+        function startGame() {
+            const playerXInput = document.getElementById('playerXName').value.trim();
+            const playerOInput = document.getElementById('playerOName').value.trim();
+
+            if (playerXInput === '' || playerOInput === '') {
+                alert('請輸入兩位玩家的稱號！');
+                return;
+            }
+
+            if (playerXInput === playerOInput) {
+                alert('兩位玩家的稱號不能相同！');
+                return;
+            }
+
+            playerNames.X = playerXInput;
+            playerNames.O = playerOInput;
+
+            // 更新計分板標籤
+            document.getElementById('labelX').textContent = playerNames.X;
+            document.getElementById('labelO').textContent = playerNames.O;
+
+            // 隱藏設定界面
+            document.getElementById('setupModal').classList.add('hidden');
+
+            // 啟動遊戲
+            gameActive = true;
+            gameInfo.textContent = `${playerNames.X} 的回合`;
+        }
+
+        // 更改玩家稱號
+        function changePlayerNames() {
+            // 重置分數
+            scores.X = 0;
+            scores.O = 0;
+            scores.draw = 0;
+            document.getElementById('scoreX').textContent = '0';
+            document.getElementById('scoreO').textContent = '0';
+            document.getElementById('scoreDraw').textContent = '0';
+
+            // 重置遊戲
+            restartGame();
+            gameActive = false;
+
+            // 顯示設定界面
+            document.getElementById('setupModal').classList.remove('hidden');
+            document.getElementById('playerXName').value = playerNames.X;
+            document.getElementById('playerOName').value = playerNames.O;
+            gameInfo.textContent = '請先設定玩家稱號';
+        }
+
+        function handleCellClick(event) {
+            const clickedCell = event.target;
+            const clickedCellIndex = parseInt(clickedCell.getAttribute('data-index'));
+
+            if (gameBoard[clickedCellIndex] !== '' || !gameActive) {
+                return;
+            }
+
+            updateCell(clickedCell, clickedCellIndex);
+            checkResult();
+        }
+
+        function updateCell(cell, index) {
+            gameBoard[index] = currentPlayer;
+            cell.textContent = currentPlayer;
+            cell.classList.add(currentPlayer.toLowerCase());
+            cell.disabled = true;
+        }
+
+        function checkResult() {
+            let roundWon = false;
+            let winningCells = [];
+
+            for (let i = 0; i < winningConditions.length; i++) {
+                const [a, b, c] = winningConditions[i];
+                if (gameBoard[a] === '' || gameBoard[b] === '' || gameBoard[c] === '') {
+                    continue;
+                }
+                if (gameBoard[a] === gameBoard[b] && gameBoard[b] === gameBoard[c]) {
+                    roundWon = true;
+                    winningCells = [a, b, c];
+                    break;
+                }
+            }
+
+            if (roundWon) {
+                gameInfo.textContent = `${playerNames[currentPlayer]} 獲勝！`;
+                gameActive = false;
+                highlightWinningCells(winningCells);
+                updateScore(currentPlayer);
+                showVictoryEffect(currentPlayer);
+                return;
+            }
+
+            if (!gameBoard.includes('')) {
+                gameInfo.textContent = '平局！';
+                gameActive = false;
+                updateScore('draw');
+                return;
+            }
+
+            currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+            gameInfo.textContent = `${playerNames[currentPlayer]} 的回合`;
+        }
+
+        function highlightWinningCells(cells) {
+            cells.forEach(index => {
+                document.querySelector(`[data-index="${index}"]`).classList.add('winner');
+            });
+        }
+
+        function updateScore(winner) {
+            if (winner === 'draw') {
+                scores.draw++;
+                document.getElementById('scoreDraw').textContent = scores.draw;
+            } else {
+                scores[winner]++;
+                document.getElementById(`score${winner}`).textContent = scores[winner];
+            }
+        }
+
+        function restartGame() {
+            currentPlayer = 'X';
+            gameBoard = ['', '', '', '', '', '', '', '', ''];
+            gameActive = true;
+            gameInfo.textContent = `${playerNames[currentPlayer]} 的回合`;
+
+            cells.forEach(cell => {
+                cell.textContent = '';
+                cell.disabled = false;
+                cell.classList.remove('x', 'o', 'winner');
+            });
+        }
+
+        // 華麗的獲勝特效
+        function showVictoryEffect(winner) {
+            // 顯示獲勝訊息
+            const victoryMessage = document.getElementById('victoryMessage');
+            const victoryText = document.getElementById('victoryText');
+            const victoryOverlay = document.getElementById('victoryOverlay');
+
+            victoryText.textContent = `${playerNames[winner]} 贏得了這場比賽！`;
+            victoryMessage.style.display = 'block';
+            victoryOverlay.classList.add('show');
+
+            // 延遲一點再開始煙火，讓訊息先彈出
+            setTimeout(() => {
+                // 煙火特效 - 從四個角落發射
+                const duration = 3000;
+                const end = Date.now() + duration;
+
+                // 彩色煙火函數
+                function randomInRange(min, max) {
+                    return Math.random() * (max - min) + min;
+                }
+
+                const colors = ['#667eea', '#764ba2', '#ffd700', '#ff6b6b', '#4ecdc4', '#45b7d1'];
+
+                (function frame() {
+                    // 左側煙火
+                    confetti({
+                        particleCount: 3,
+                        angle: 60,
+                        spread: 55,
+                        origin: { x: 0, y: 0.8 },
+                        colors: colors
+                    });
+
+                    // 右側煙火
+                    confetti({
+                        particleCount: 3,
+                        angle: 120,
+                        spread: 55,
+                        origin: { x: 1, y: 0.8 },
+                        colors: colors
+                    });
+
+                    // 中間上方煙火
+                    confetti({
+                        particleCount: 4,
+                        angle: 90,
+                        spread: 100,
+                        origin: { x: 0.5, y: 0.3 },
+                        colors: colors
+                    });
+
+                    if (Date.now() < end) {
+                        requestAnimationFrame(frame);
+                    }
+                })();
+
+                // 大爆炸效果
+                setTimeout(() => {
+                    confetti({
+                        particleCount: 100,
+                        spread: 160,
+                        origin: { y: 0.6 },
+                        colors: colors,
+                        ticks: 200,
+                        gravity: 1,
+                        decay: 0.94,
+                        startVelocity: 30,
+                        shapes: ['circle', 'square'],
+                        scalar: 1.2
+                    });
+                }, 200);
+
+                // 金色星星效果
+                setTimeout(() => {
+                    confetti({
+                        particleCount: 50,
+                        spread: 100,
+                        origin: { x: 0.5, y: 0.5 },
+                        colors: ['#ffd700', '#ffed4e', '#ffa500'],
+                        shapes: ['star'],
+                        scalar: 1.5
+                    });
+                }, 500);
+
+                // 螺旋煙火效果
+                setTimeout(() => {
+                    const defaults = {
+                        spread: 360,
+                        ticks: 100,
+                        gravity: 0,
+                        decay: 0.94,
+                        startVelocity: 30,
+                        colors: colors
+                    };
+
+                    confetti({
+                        ...defaults,
+                        particleCount: 40,
+                        scalar: 1.2,
+                        shapes: ['circle']
+                    });
+
+                    confetti({
+                        ...defaults,
+                        particleCount: 20,
+                        scalar: 2,
+                        shapes: ['circle', 'square']
+                    });
+                }, 1000);
+            }, 300);
+        }
+
+        // 關閉獲勝訊息
+        function closeVictoryMessage() {
+            const victoryMessage = document.getElementById('victoryMessage');
+            const victoryOverlay = document.getElementById('victoryOverlay');
+
+            victoryMessage.style.display = 'none';
+            victoryOverlay.classList.remove('show');
+        }
+    </script>
+</body>
+</html>
