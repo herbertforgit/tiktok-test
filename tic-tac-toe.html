@@ -180,6 +180,101 @@
             font-size: 2em;
         }
 
+        .game-mode-selection {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .mode-btn {
+            flex: 1;
+            padding: 20px;
+            border: 3px solid #ddd;
+            border-radius: 15px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1.1em;
+            font-weight: bold;
+            color: #555;
+        }
+
+        .mode-btn:hover {
+            border-color: #667eea;
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .mode-btn.active {
+            border-color: #667eea;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .mode-icon {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .difficulty-selection {
+            margin-bottom: 25px;
+            display: none;
+        }
+
+        .difficulty-selection.show {
+            display: block;
+        }
+
+        .difficulty-selection h3 {
+            color: #555;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .difficulty-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .difficulty-btn {
+            flex: 1;
+            padding: 15px 10px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1em;
+            font-weight: bold;
+            color: #555;
+        }
+
+        .difficulty-btn:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+        }
+
+        .difficulty-btn.active {
+            border-color: #667eea;
+            background: #667eea;
+            color: white;
+        }
+
+        .difficulty-btn.easy.active {
+            background: #4ecdc4;
+            border-color: #4ecdc4;
+        }
+
+        .difficulty-btn.medium.active {
+            background: #ffa500;
+            border-color: #ffa500;
+        }
+
+        .difficulty-btn.hard.active {
+            background: #ff6b6b;
+            border-color: #ff6b6b;
+        }
+
         .player-input {
             margin-bottom: 25px;
         }
@@ -307,6 +402,13 @@
             margin-bottom: 30px;
         }
 
+        .victory-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
         .victory-message button {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
@@ -322,6 +424,14 @@
         .victory-message button:hover {
             transform: translateY(-3px);
             box-shadow: 0 10px 25px rgba(102, 126, 234, 0.5);
+        }
+
+        #changeDifficultyBtn {
+            background: linear-gradient(135deg, #ffa500 0%, #ff6b6b 100%);
+        }
+
+        #changeDifficultyBtn:hover {
+            box-shadow: 0 10px 25px rgba(255, 165, 0, 0.5);
         }
 
         .victory-overlay {
@@ -358,18 +468,48 @@
     <div class="victory-message" id="victoryMessage" style="display: none;">
         <h2 id="victoryTitle">🎉 恭喜獲勝！🎉</h2>
         <p id="victoryText"></p>
-        <button onclick="closeVictoryMessage()">繼續遊戲</button>
+        <div class="victory-buttons">
+            <button onclick="closeVictoryMessage()">繼續遊戲</button>
+            <button id="changeDifficultyBtn" onclick="changeDifficulty()" style="display: none;">重新選擇難度</button>
+        </div>
     </div>
 
     <!-- 玩家設定介面 -->
     <div class="setup-modal" id="setupModal">
         <div class="setup-content">
-            <h2>設定玩家稱號</h2>
+            <h2>選擇遊戲模式</h2>
+
+            <div class="game-mode-selection">
+                <div class="mode-btn active" onclick="selectGameMode('pvp')">
+                    <div class="mode-icon">👥</div>
+                    <div>雙人對戰</div>
+                </div>
+                <div class="mode-btn" onclick="selectGameMode('pvc')">
+                    <div class="mode-icon">🤖</div>
+                    <div>電腦對戰</div>
+                </div>
+            </div>
+
+            <div class="difficulty-selection" id="difficultySelection">
+                <h3>選擇難度：</h3>
+                <div class="difficulty-buttons">
+                    <div class="difficulty-btn easy active" onclick="selectDifficulty('easy')">
+                        😊<br>初級
+                    </div>
+                    <div class="difficulty-btn medium" onclick="selectDifficulty('medium')">
+                        😐<br>中級
+                    </div>
+                    <div class="difficulty-btn hard" onclick="selectDifficulty('hard')">
+                        😈<br>高級
+                    </div>
+                </div>
+            </div>
+
             <div class="player-input player-x">
                 <label for="playerXName">玩家 X 的稱號：</label>
                 <input type="text" id="playerXName" placeholder="請輸入玩家 X 的稱號" maxlength="20">
             </div>
-            <div class="player-input player-o">
+            <div class="player-input player-o" id="playerOInput">
                 <label for="playerOName">玩家 O 的稱號：</label>
                 <input type="text" id="playerOName" placeholder="請輸入玩家 O 的稱號" maxlength="20">
             </div>
@@ -419,6 +559,9 @@
         let currentPlayer = 'X';
         let gameBoard = ['', '', '', '', '', '', '', '', ''];
         let gameActive = false;
+        let gameMode = 'pvp'; // 'pvp' 或 'pvc'
+        let difficulty = 'easy'; // 'easy', 'medium', 'hard'
+        let isComputerThinking = false;
         let playerNames = {
             X: '玩家 X',
             O: '玩家 O'
@@ -443,6 +586,33 @@
         const cells = document.querySelectorAll('.cell');
         const gameInfo = document.getElementById('gameInfo');
 
+        // 選擇遊戲模式
+        function selectGameMode(mode) {
+            gameMode = mode;
+            const modeButtons = document.querySelectorAll('.mode-btn');
+            modeButtons.forEach(btn => btn.classList.remove('active'));
+            event.target.closest('.mode-btn').classList.add('active');
+
+            const difficultySection = document.getElementById('difficultySelection');
+            const playerOInput = document.getElementById('playerOInput');
+
+            if (mode === 'pvc') {
+                difficultySection.classList.add('show');
+                playerOInput.style.display = 'none';
+            } else {
+                difficultySection.classList.remove('show');
+                playerOInput.style.display = 'block';
+            }
+        }
+
+        // 選擇難度
+        function selectDifficulty(level) {
+            difficulty = level;
+            const difficultyButtons = document.querySelectorAll('.difficulty-btn');
+            difficultyButtons.forEach(btn => btn.classList.remove('active'));
+            event.target.closest('.difficulty-btn').classList.add('active');
+        }
+
         // 初始化遊戲
         cells.forEach(cell => {
             cell.addEventListener('click', handleCellClick);
@@ -451,20 +621,37 @@
         // 開始遊戲
         function startGame() {
             const playerXInput = document.getElementById('playerXName').value.trim();
-            const playerOInput = document.getElementById('playerOName').value.trim();
 
-            if (playerXInput === '' || playerOInput === '') {
-                alert('請輸入兩位玩家的稱號！');
-                return;
-            }
-
-            if (playerXInput === playerOInput) {
-                alert('兩位玩家的稱號不能相同！');
+            if (playerXInput === '') {
+                alert('請輸入玩家稱號！');
                 return;
             }
 
             playerNames.X = playerXInput;
-            playerNames.O = playerOInput;
+
+            if (gameMode === 'pvp') {
+                const playerOInput = document.getElementById('playerOName').value.trim();
+
+                if (playerOInput === '') {
+                    alert('請輸入兩位玩家的稱號！');
+                    return;
+                }
+
+                if (playerXInput === playerOInput) {
+                    alert('兩位玩家的稱號不能相同！');
+                    return;
+                }
+
+                playerNames.O = playerOInput;
+            } else {
+                // 電腦對戰模式
+                const difficultyNames = {
+                    'easy': '電腦(初級)',
+                    'medium': '電腦(中級)',
+                    'hard': '電腦(高級)'
+                };
+                playerNames.O = difficultyNames[difficulty];
+            }
 
             // 更新計分板標籤
             document.getElementById('labelX').textContent = playerNames.X;
@@ -503,7 +690,12 @@
             const clickedCell = event.target;
             const clickedCellIndex = parseInt(clickedCell.getAttribute('data-index'));
 
-            if (gameBoard[clickedCellIndex] !== '' || !gameActive) {
+            if (gameBoard[clickedCellIndex] !== '' || !gameActive || isComputerThinking) {
+                return;
+            }
+
+            // 在電腦對戰模式下，只有玩家 X 可以點擊
+            if (gameMode === 'pvc' && currentPlayer === 'O') {
                 return;
             }
 
@@ -552,6 +744,11 @@
 
             currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
             gameInfo.textContent = `${playerNames[currentPlayer]} 的回合`;
+
+            // 如果是電腦對戰模式且輪到電腦（O）
+            if (gameMode === 'pvc' && currentPlayer === 'O' && gameActive) {
+                setTimeout(computerMove, 500); // 延遲 0.5 秒讓電腦下棋
+            }
         }
 
         function highlightWinningCells(cells) {
@@ -589,10 +786,18 @@
             const victoryMessage = document.getElementById('victoryMessage');
             const victoryText = document.getElementById('victoryText');
             const victoryOverlay = document.getElementById('victoryOverlay');
+            const changeDifficultyBtn = document.getElementById('changeDifficultyBtn');
 
             victoryText.textContent = `${playerNames[winner]} 贏得了這場比賽！`;
             victoryMessage.style.display = 'block';
             victoryOverlay.classList.add('show');
+
+            // 如果是電腦對戰模式，顯示重新選擇難度按鈕
+            if (gameMode === 'pvc') {
+                changeDifficultyBtn.style.display = 'inline-block';
+            } else {
+                changeDifficultyBtn.style.display = 'none';
+            }
 
             // 延遲一點再開始煙火，讓訊息先彈出
             setTimeout(() => {
@@ -703,6 +908,206 @@
 
             victoryMessage.style.display = 'none';
             victoryOverlay.classList.remove('show');
+        }
+
+        // 重新選擇難度
+        function changeDifficulty() {
+            // 關閉獲勝訊息
+            closeVictoryMessage();
+
+            // 重置遊戲板
+            restartGame();
+            gameActive = false;
+
+            // 顯示設定界面
+            const setupModal = document.getElementById('setupModal');
+            setupModal.classList.remove('hidden');
+
+            // 確保顯示電腦對戰模式的設定
+            const difficultySection = document.getElementById('difficultySelection');
+            difficultySection.classList.add('show');
+
+            // 隱藏玩家 O 輸入
+            const playerOInput = document.getElementById('playerOInput');
+            playerOInput.style.display = 'none';
+
+            // 保留玩家 X 的稱號
+            document.getElementById('playerXName').value = playerNames.X;
+
+            // 更新遊戲資訊
+            gameInfo.textContent = '請選擇難度並開始遊戲';
+        }
+
+        // ============ AI 功能 ============
+
+        // 電腦下棋主函數
+        function computerMove() {
+            if (!gameActive || isComputerThinking) return;
+
+            isComputerThinking = true;
+
+            let move;
+            switch(difficulty) {
+                case 'easy':
+                    move = easyAI();
+                    break;
+                case 'medium':
+                    move = mediumAI();
+                    break;
+                case 'hard':
+                    move = hardAI();
+                    break;
+            }
+
+            if (move !== null && move !== undefined) {
+                const cell = document.querySelector(`[data-index="${move}"]`);
+                updateCell(cell, move);
+                isComputerThinking = false;
+                checkResult();
+            } else {
+                isComputerThinking = false;
+            }
+        }
+
+        // 獲取可用的格子
+        function getAvailableCells() {
+            return gameBoard.map((cell, index) => cell === '' ? index : null).filter(val => val !== null);
+        }
+
+        // 初級 AI - 大部分隨機，偶爾聰明
+        function easyAI() {
+            const available = getAvailableCells();
+            if (available.length === 0) return null;
+
+            // 30% 的機率做聰明的決策
+            if (Math.random() < 0.3) {
+                // 嘗試獲勝
+                const winMove = findWinningMove('O');
+                if (winMove !== null) return winMove;
+
+                // 嘗試阻擋
+                const blockMove = findBlockingMove('X');
+                if (blockMove !== null) return blockMove;
+            }
+
+            // 70% 隨機下棋
+            return available[Math.floor(Math.random() * available.length)];
+        }
+
+        // 中級 AI - 會防守和進攻，但有隨機性
+        function mediumAI() {
+            const available = getAvailableCells();
+            if (available.length === 0) return null;
+
+            // 首先嘗試獲勝
+            const winMove = findWinningMove('O');
+            if (winMove !== null) return winMove;
+
+            // 其次嘗試阻擋玩家獲勝
+            const blockMove = findBlockingMove('X');
+            if (blockMove !== null) return blockMove;
+
+            // 30% 的機率隨機下棋（不完美）
+            if (Math.random() < 0.3) {
+                return available[Math.floor(Math.random() * available.length)];
+            }
+
+            // 優先選擇中心
+            if (available.includes(4)) return 4;
+
+            // 優先選擇角落
+            const corners = [0, 2, 6, 8].filter(i => available.includes(i));
+            if (corners.length > 0) {
+                return corners[Math.floor(Math.random() * corners.length)];
+            }
+
+            // 其他位置
+            return available[Math.floor(Math.random() * available.length)];
+        }
+
+        // 高級 AI - 使用 Minimax 算法，幾乎無敵
+        function hardAI() {
+            const available = getAvailableCells();
+            if (available.length === 0) return null;
+
+            let bestScore = -Infinity;
+            let bestMove = null;
+
+            for (let i = 0; i < available.length; i++) {
+                const index = available[i];
+                gameBoard[index] = 'O';
+                const score = minimax(gameBoard, 0, false);
+                gameBoard[index] = '';
+
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestMove = index;
+                }
+            }
+
+            return bestMove;
+        }
+
+        // Minimax 算法
+        function minimax(board, depth, isMaximizing) {
+            const winner = checkWinner();
+
+            if (winner === 'O') return 10 - depth;
+            if (winner === 'X') return depth - 10;
+            if (!board.includes('')) return 0;
+
+            if (isMaximizing) {
+                let bestScore = -Infinity;
+                for (let i = 0; i < 9; i++) {
+                    if (board[i] === '') {
+                        board[i] = 'O';
+                        const score = minimax(board, depth + 1, false);
+                        board[i] = '';
+                        bestScore = Math.max(score, bestScore);
+                    }
+                }
+                return bestScore;
+            } else {
+                let bestScore = Infinity;
+                for (let i = 0; i < 9; i++) {
+                    if (board[i] === '') {
+                        board[i] = 'X';
+                        const score = minimax(board, depth + 1, true);
+                        board[i] = '';
+                        bestScore = Math.min(score, bestScore);
+                    }
+                }
+                return bestScore;
+            }
+        }
+
+        // 檢查獲勝者（用於 Minimax）
+        function checkWinner() {
+            for (let i = 0; i < winningConditions.length; i++) {
+                const [a, b, c] = winningConditions[i];
+                if (gameBoard[a] && gameBoard[a] === gameBoard[b] && gameBoard[a] === gameBoard[c]) {
+                    return gameBoard[a];
+                }
+            }
+            return null;
+        }
+
+        // 找到獲勝的步驟
+        function findWinningMove(player) {
+            for (let i = 0; i < 9; i++) {
+                if (gameBoard[i] === '') {
+                    gameBoard[i] = player;
+                    const isWinning = checkWinner() === player;
+                    gameBoard[i] = '';
+                    if (isWinning) return i;
+                }
+            }
+            return null;
+        }
+
+        // 找到阻擋對手的步驟
+        function findBlockingMove(opponent) {
+            return findWinningMove(opponent);
         }
     </script>
 </body>
